@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>45-Day DSA Mastery Sprint</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Canvas Confetti for celebrations -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            canvas: '#0b1120',
+            card: '#151e32',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #060a14;
+      color: #f1f5f9;
+      overscroll-behavior-y: none;
+    }
+
+    /* Hide scrollbars cleanly for horizontal pill strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Haptic-style active press feedback */
+    .tap-press {
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), opacity 0.12s ease;
+    }
+    .tap-press:active {
+      transform: scale(0.96);
+    }
+
+    /* Safe-area spacing for notched phones */
+    .safe-top {
+      padding-top: max(env(safe-area-inset-top), 0.75rem);
+    }
+    .safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+    }
+
+    /* Smooth checkbox animation */
+    .dsa-checkbox:checked + .dsa-check-ui {
+      background-color: #10b981;
+      border-color: #10b981;
+      transform: scale(1.06);
+    }
+    .dsa-checkbox:checked + .dsa-check-ui svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Bottom sheet slide-up animation */
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-enter {
+      animation: sheetUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toast pop animation */
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastPop 0.25s ease-out forwards;
+    }
+
+    /* Circular progress ring transition */
+    .ring-transition {
+      transition: stroke-dashoffset 0.5s ease-out;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased flex justify-center min-h-screen">
+
+  <!-- ==================== MOBILE APP SHELL (480px max on desktop, 100% on mobile) ==================== -->
+  <div id="appShell" class="w-full max-w-[480px] min-h-screen bg-[#0b1120] sm:border-x sm:border-slate-800/80 sm:shadow-2xl sm:shadow-black/80 flex flex-col relative overflow-x-hidden">
+
+    <!-- ==================== STICKY COMPACT TOP APP BAR ==================== -->
+    <header class="sticky top-0 z-30 bg-[#0b1120]/90 backdrop-blur-lg border-b border-slate-800/80 px-4 pb-3 safe-top">
+      <div class="flex items-center justify-between gap-3">
+        <!-- App Title & Subtitle -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Compact Progress Ring -->
+          <div class="relative w-10 h-10 shrink-0">
+            <svg class="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#1e293b" stroke-width="3.2" />
+              <circle
+                id="headerProgressRing"
+                class="ring-transition"
+                cx="18" cy="18" r="15"
+                fill="none"
+                stroke="#10b981"
+                stroke-width="3.2"
+                stroke-linecap="round"
+                stroke-dasharray="94.25"
+                stroke-dashoffset="94.25"
+              />
+            </svg>
+            <span id="headerPctText" class="absolute inset-0 flex items-center justify-center text-[10px] font-mono font-bold text-white">0%</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-extrabold tracking-tight text-white truncate">45-Day DSA Sprint</h1>
+            <p id="headerSubText" class="text-[11px] font-mono text-slate-400 truncate">0/100 topics • 0/45 days</p>
+          </div>
+        </div>
+
+        <!-- Live Streak & XP Pills -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center gap-1">
+            <span class="text-xs">🔥</span>
+            <span id="headerStreak" class="text-xs font-mono font-bold text-amber-400">0</span>
+          </div>
+          <div class="px-2 py-1 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center gap-1">
+            <span class="text-xs">⚡</span>
+            <span id="headerXP" class="text-xs font-mono font-bold text-blue-400">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SCROLLABLE MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 px-4 pt-4 pb-24 space-y-4">
+
+      <!-- ==================== TAB 1: TODAY (DEFAULT) ==================== -->
+      <section id="tab-today" class="tab-panel space-y-4">
+        <!-- Quick Jump Day Selector -->
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <button id="prevDayBtn" class="tap-press w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-200 hover:border-blue-500 disabled:opacity-35">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="text-center flex-1">
+            <div class="text-base font-extrabold text-white font-mono" id="todayDayTitle">Day 1 of 45</div>
+            <div id="todayPhaseBadge" class="inline-block mt-0.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border bg-blue-500/15 text-blue-400 border-blue-500/30">
+              Phase 1: Fundamentals & Arrays
+            </div>
+          </div>
+
+          <button id="nextDayBtn" class="tap-press w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-200 hover:border-blue-500 disabled:opacity-35">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Horizontal Scrollable 45-Day Pill Strip -->
+        <div id="dayPillStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Active Day Progress Summary -->
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Today's Mission</span>
+          <span id="todayCompletionPill" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0/2 Done</span>
+        </div>
+
+        <!-- Active Day Topic Cards -->
+        <div id="todayTopicsList" class="space-y-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ROADMAP ==================== -->
+      <section id="tab-roadmap" class="tab-panel hidden space-y-3.5">
+        <!-- Search Input -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="roadmapSearch"
+            type="text"
+            placeholder="Search topics, concepts (e.g. Dijkstra, BST)..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#151e32] border border-slate-700/80 focus:border-blue-500 outline-none text-sm text-white placeholder-slate-500"
+          />
+        </div>
+
+        <!-- Phase Filter Chips (Horizontal Scroll) -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+          <button data-phase="all" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-blue-500 bg-blue-500/20 text-blue-300">All</button>
+          <button data-phase="1" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300">P1: Arrays</button>
+          <button data-phase="2" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300">P2: Strings/LL</button>
+          <button data-phase="3" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300">P3: Stack/Rec</button>
+          <button data-phase="4" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300">P4: Trees/Graphs</button>
+          <button data-phase="5" class="rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300">P5: DP/Adv</button>
+        </div>
+
+        <!-- Status Segmented Toggle -->
+        <div class="grid grid-cols-3 bg-[#151e32] p-1 rounded-xl border border-slate-700/70">
+          <button data-status="all" class="rm-status-btn py-1.5 rounded-lg text-xs font-semibold bg-blue-500 text-white transition">All</button>
+          <button data-status="pending" class="rm-status-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition">Pending</button>
+          <button data-status="done" class="rm-status-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition">Done</button>
+        </div>
+
+        <!-- 45-Day Accordion List -->
+        <div id="roadmapList" class="space-y-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+        <div id="roadmapEmpty" class="hidden bg-[#151e32] border border-slate-700/60 rounded-2xl p-8 text-center">
+          <div class="text-3xl mb-2">🔍</div>
+          <div class="text-sm font-bold text-white">No matching days found</div>
+          <div class="text-xs text-slate-400 mt-1">Try another keyword or clear your filters.</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: STATS ==================== -->
+      <section id="tab-stats" class="tab-panel hidden space-y-4">
+        <!-- Gamified Profile / Rank Card -->
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center gap-4">
+            <div id="statsRankIcon" class="w-14 h-14 rounded-2xl bg-slate-900 border border-amber-500/40 flex items-center justify-center text-3xl shrink-0">🌱</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-amber-400">Current Rank</div>
+              <div id="statsRankTitle" class="text-xl font-extrabold text-white truncate">Novice</div>
+              <div id="statsNextRankText" class="text-xs text-slate-400 font-mono mt-0.5">25 topics to Builder</div>
+            </div>
+          </div>
+
+          <!-- XP Progress Bar -->
+          <div class="mt-4">
+            <div class="flex justify-between text-[11px] font-mono mb-1.5">
+              <span class="text-slate-400">XP Progress</span>
+              <span id="statsXPText" class="text-blue-400 font-bold">0 XP</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/70">
+              <div id="statsXPBar" class="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Stat Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-3 text-center">
+            <div class="text-lg mb-0.5">🔥</div>
+            <div id="statsStreakVal" class="text-lg font-mono font-bold text-white">0</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Streak</div>
+          </div>
+          <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-3 text-center">
+            <div class="text-lg mb-0.5">✅</div>
+            <div id="statsTopicsVal" class="text-lg font-mono font-bold text-emerald-400">0/100</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Topics</div>
+          </div>
+          <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-3 text-center">
+            <div class="text-lg mb-0.5">📅</div>
+            <div id="statsDaysVal" class="text-lg font-mono font-bold text-blue-400">0/45</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Days</div>
+          </div>
+        </div>
+
+        <!-- 45-Day Touch Heatmap -->
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">45-Day Heatmap</h3>
+            <span class="text-[10px] text-slate-400">Tap any day to jump</span>
+          </div>
+          <div id="statsHeatmap" class="grid grid-cols-9 gap-1.5">
+            <!-- Populated via JS -->
+          </div>
+          <div class="flex items-center justify-end gap-3 mt-3 text-[10px] font-mono text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-800 border border-slate-600"></span>Todo</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-500"></span>Partial</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span>Done</span>
+          </div>
+        </div>
+
+        <!-- Phase-by-Phase Progress Bars -->
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Phase Breakdown</h3>
+          <div id="phaseBarsContainer" class="space-y-3">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Rotating Motivational Quote Card -->
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p id="statsQuoteText" class="text-sm text-slate-200 italic leading-relaxed"></p>
+              <p id="statsQuoteAuthor" class="text-xs font-mono text-slate-400 mt-1.5"></p>
+            </div>
+            <button id="statsNextQuoteBtn" class="tap-press shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-blue-400">↻</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: FOCUS ==================== -->
+      <section id="tab-focus" class="tab-panel hidden space-y-4">
+        <div class="bg-[#151e32] border border-slate-700/60 rounded-2xl p-6 text-center space-y-6">
+          <div>
+            <div id="focusModeBadge" class="inline-block px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 text-xs font-mono font-semibold">
+              FOCUS SESSION
+            </div>
+            <p class="text-xs text-slate-400 mt-2">Stay locked in. No distractions.</p>
+          </div>
+
+          <!-- Large Circular Countdown Ring -->
+          <div class="relative w-56 h-56 mx-auto flex items-center justify-center">
+            <svg class="w-56 h-56 -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#0f172a" stroke-width="10" />
+              <circle
+                id="focusRingCircle"
+                class="ring-transition"
+                cx="100" cy="100" r="88"
+                fill="none"
+                stroke="#3b82f6"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="552.92"
+                stroke-dashoffset="0"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div id="focusTimerDisplay" class="text-5xl font-mono font-extrabold text-white tracking-tight">25:00</div>
+              <div id="focusStatusLabel" class="text-[11px] font-mono text-slate-400 mt-1">Ready</div>
+            </div>
+          </div>
+
+          <!-- Preset Mode Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <button data-mins="25" data-label="FOCUS SESSION" class="focus-preset-btn tap-press py-2.5 rounded-xl text-xs font-mono font-bold bg-blue-500 text-white border border-blue-400">25m Focus</button>
+            <button data-mins="5" data-label="SHORT BREAK" class="focus-preset-btn tap-press py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700">5m Break</button>
+            <button data-mins="50" data-label="DEEP WORK" class="focus-preset-btn tap-press py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700">50m Deep</button>
+          </div>
+
+          <!-- Play / Pause / Reset Controls -->
+          <div class="flex items-center justify-center gap-3">
+            <button id="focusToggleBtn" class="tap-press flex-1 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
+              ▶ Start Session
+            </button>
+            <button id="focusResetBtn" class="tap-press w-14 h-12 rounded-2xl bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center hover:border-slate-500" title="Reset Timer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Danger Zone: Reset All Progress -->
+        <div class="bg-[#151e32] border border-red-500/25 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-white">Reset All Progress</h4>
+            <p class="text-xs text-slate-400">Clear topics, notes, streak & XP.</p>
+          </div>
+          <button id="openResetSheetBtn" class="tap-press shrink-0 px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 text-xs font-bold">
+            Reset
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== FIXED BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0b1120]/95 backdrop-blur-xl border-t border-slate-800/90 px-2 pt-2 safe-bottom">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="today" class="nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-blue-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="text-[10px] font-semibold">Today</span>
+        </button>
+
+        <button data-tab="roadmap" class="nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span class="text-[10px] font-semibold">Roadmap</span>
+        </button>
+
+        <button data-tab="stats" class="nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="text-[10px] font-semibold">Stats</span>
+        </button>
+
+        <button data-tab="focus" class="nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[10px] font-semibold">Focus</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== NATIVE-STYLE BOTTOM SHEET RESET MODAL ==================== -->
+    <div id="resetSheetOverlay" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center">
+      <div class="sheet-enter w-full max-w-[480px] bg-[#151e32] border-t border-slate-700 rounded-t-3xl p-6 safe-bottom shadow-2xl">
+        <div class="w-10 h-1 bg-slate-600 rounded-full mx-auto mb-5"></div>
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-11 h-11 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-2xl">⚠️</div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Reset All Progress?</h3>
+            <p class="text-xs text-slate-400">This action cannot be undone.</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed mb-5">
+          All checked topics, personal notes, streak counter, and XP will be permanently cleared from your device.
+        </p>
+        <div class="flex flex-col gap-2.5">
+          <button id="confirmResetBtn" class="tap-press w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm">
+            Yes, Reset Everything
+          </button>
+          <button id="cancelResetBtn" class="tap-press w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastHost" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[420px] pointer-events-none flex flex-col gap-2"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT 100 TOPICS & PHASES
+    // =========================================================================
+    const PHASES = {
+      1: { name: 'Phase 1: Fundamentals & Arrays', short: 'P1: Arrays', color: 'blue' },
+      2: { name: 'Phase 2: Strings, Hashing & LL', short: 'P2: Strings/LL', color: 'cyan' },
+      3: { name: 'Phase 3: Stack, Queue, Rec & Search', short: 'P3: Stack/Rec', color: 'amber' },
+      4: { name: 'Phase 4: Trees, Heaps & Graphs', short: 'P4: Trees/Graphs', color: 'purple' },
+      5: { name: 'Phase 5: DP & Advanced DSA', short: 'P5: DP/Adv', color: 'emerald' },
+    };
+
+    const QUOTES = [
+      { text: 'Discipline is doing the reps when motivation fades. 45 days from now, you will thank yourself.', author: 'Daily Engineering Mindset' },
+      { text: 'Master the fundamentals and complex problems become familiar patterns.', author: 'DSA Sprint Motto' },
+      { text: 'Consistency beats intensity. Two topics a day creates unstoppable momentum.', author: '45-Day Standard' },
+      { text: 'Every hard problem you solve today is a pattern you recognize instantly in an interview.', author: 'Level Up Protocol' },
+      { text: 'Strong engineers are forged in edge cases and time complexities.', author: 'Architect Mindset' },
+    ];
+
+    const TOPICS = [
+      // Phase 1 (Days 1–9): DSA Fundamentals & Arrays (1–20)
+      { id: 1, phase: 1, title: 'What is DSA?', concepts: 'Data, Structure, Algo', desc: 'Study of organizing data and solving problems efficiently.' },
+      { id: 2, phase: 1, title: 'Types of Data Structures', concepts: 'Linear, Non-Linear', desc: 'Linear (Array, LL, Stack, Queue), Non-Linear (Tree, Graph, Heap).' },
+      { id: 3, phase: 1, title: 'Algorithm Basics', concepts: 'Steps, Logic, Correctness', desc: 'Step-by-step method to solve a problem.' },
+      { id: 4, phase: 1, title: 'Time Complexity', concepts: 'Big O, O(1), O(n)', desc: 'Measures how running time grows with input size.' },
+      { id: 5, phase: 1, title: 'Space Complexity', concepts: 'Memory Usage', desc: 'Measures extra memory used by an algorithm.' },
+      { id: 6, phase: 1, title: 'Asymptotic Notations', concepts: 'O, Ω, Θ', desc: 'Big O (Upper), Omega (Lower), Theta (Exact) bounds.' },
+      { id: 7, phase: 1, title: 'Best, Average, Worst Case', concepts: 'Case Analysis', desc: 'Analyze time/space in different scenarios.' },
+      { id: 8, phase: 1, title: 'Arrays - Basics', concepts: 'Definition, Indexing', desc: 'Collection of elements stored in contiguous memory.' },
+      { id: 9, phase: 1, title: 'Array Operations', concepts: 'Insert, Delete, Update', desc: 'Perform basic operations on an array.' },
+      { id: 10, phase: 1, title: 'Array Traversal', concepts: 'Iteration, Access', desc: 'Visit each element using loops.' },
+      { id: 11, phase: 1, title: 'Searching in Array', concepts: 'Linear Search, Binary Search', desc: 'Find an element (O(n) / O(log n)).' },
+      { id: 12, phase: 1, title: 'Sorting - Basics', concepts: 'Types, Applications', desc: 'Arrange elements in a specific order (ascending / descending).' },
+      { id: 13, phase: 1, title: 'Sorting Algorithms', concepts: 'Bubble, Selection, Insertion', desc: 'Simple sorts with O(n²) complexity.' },
+      { id: 14, phase: 1, title: 'Efficient Sorting', concepts: 'Merge Sort, Quick Sort', desc: 'Divide & Conquer based sorts (O(n log n)).' },
+      { id: 15, phase: 1, title: 'Two Pointer Technique', concepts: 'Left, Right Pointers', desc: 'Use two indices to solve array problems efficiently.' },
+      { id: 16, phase: 1, title: 'Sliding Window', concepts: 'Fixed, Variable Window', desc: 'Solve subarray/subsequence problems in O(n).' },
+      { id: 17, phase: 1, title: 'Prefix Sum', concepts: 'Cumulative Sum', desc: 'Precompute sum to answer range sum queries quickly.' },
+      { id: 18, phase: 1, title: "Kadane's Algorithm", concepts: 'Max Subarray Sum', desc: 'Find maximum sum of a contiguous subarray in O(n).' },
+      { id: 19, phase: 1, title: 'Difference Array', concepts: 'Range Update', desc: 'Efficiently apply updates on a range in O(1).' },
+      { id: 20, phase: 1, title: 'Array Practice Set', concepts: 'Mixed Problems', desc: 'Solve 5-10 array problems to build strong basics.' },
+
+      // Phase 2 (Days 10–18): Strings, Hashing & Linked Lists (21–40)
+      { id: 21, phase: 2, title: 'String Basics', concepts: 'Definition, Operations', desc: 'What are strings and common operations (length, index, slice).' },
+      { id: 22, phase: 2, title: 'String Methods', concepts: 'Built-in Methods', desc: 'Useful methods (lower(), upper(), strip(), split(), join(), etc.).' },
+      { id: 23, phase: 2, title: 'Palindrome String', concepts: 'Two Pointer, Reverse', desc: 'Check if a string reads the same forward and backward.' },
+      { id: 24, phase: 2, title: 'Anagram Strings', concepts: 'Sorting, Frequency', desc: 'Check if two strings contain the same characters in any order.' },
+      { id: 25, phase: 2, title: 'String Pattern Matching', concepts: 'Traversal, Compare', desc: 'Find a pattern (substring) in a string (e.g., naive / KMP concept).' },
+      { id: 26, phase: 2, title: 'Longest Substring (Unique Characters)', concepts: 'Sliding Window, Set', desc: 'Find the longest substring without repeating characters.' },
+      { id: 27, phase: 2, title: 'Frequency Counting', concepts: 'Hash Map / Array', desc: 'Count the frequency of each character in a string.' },
+      { id: 28, phase: 2, title: 'Hashing - Basics', concepts: 'Hash Function, Hash Map', desc: 'Map a key to a value for fast lookup and updates.' },
+      { id: 29, phase: 2, title: 'Hash Map', concepts: 'Key, Value, Operations', desc: 'Store and retrieve values using keys (e.g., put, get, delete).' },
+      { id: 30, phase: 2, title: 'Hash Set', concepts: 'Unique Elements, Lookup', desc: 'Store unique elements and check existence in O(1).' },
+      { id: 31, phase: 2, title: 'Collision Handling', concepts: 'Chaining, Open Addressing', desc: 'How to handle multiple keys mapping to the same index.' },
+      { id: 32, phase: 2, title: 'Applications of Hashing', concepts: 'Caching, Frequency, Lookup', desc: 'Real-world uses like counting, lookups, and duplicate detection.' },
+      { id: 33, phase: 2, title: 'Linked List - Basics', concepts: 'Node, Pointer, Structure', desc: 'Definition and representation of a linked list.' },
+      { id: 34, phase: 2, title: 'Singly Linked List', concepts: 'Insertion, Deletion, Traverse', desc: 'Add, remove, and traverse nodes in one direction.' },
+      { id: 35, phase: 2, title: 'Doubly Linked List', concepts: 'Prev & Next Pointers', desc: 'Linked list that supports both forward and backward traversal.' },
+      { id: 36, phase: 2, title: 'Circular Linked List', concepts: 'Circular Link, Operations', desc: 'Last node points back to the first node (circular structure).' },
+      { id: 37, phase: 2, title: 'Linked List Problems', concepts: 'Reverse, Middle, Length', desc: 'Common problems like reverse a list, find middle, and find length.' },
+      { id: 38, phase: 2, title: 'Fast & Slow Pointer', concepts: "Two Pointers (Floyd's)", desc: 'Use two pointers for cycle detection and finding middle element.' },
+      { id: 39, phase: 2, title: 'Merge Two Sorted Lists', concepts: 'Two Pointers, Merge', desc: 'Merge two sorted linked lists into one sorted list.' },
+      { id: 40, phase: 2, title: 'Detect Cycle in Linked List', concepts: "Floyd's Cycle Detection", desc: 'Check if a linked list has a cycle (uses slow and fast pointers).' },
+
+      // Phase 3 (Days 19–27): Stack, Queue, Recursion & Searching (41–60)
+      { id: 41, phase: 3, title: 'Stack - Basics', concepts: 'LIFO, Operations', desc: 'Definition, push, pop, peek, isEmpty and applications.' },
+      { id: 42, phase: 3, title: 'Stack Applications', concepts: 'Parsing, Evaluation', desc: 'Use stack in problems like parentheses, expression evaluation.' },
+      { id: 43, phase: 3, title: 'Monotonic Stack', concepts: 'Increasing / Decreasing', desc: 'Maintain elements in a sorted order to solve range problems.' },
+      { id: 44, phase: 3, title: 'Next Greater Element', concepts: 'Stack, Traversal', desc: 'Find the next greater element for each element in an array.' },
+      { id: 45, phase: 3, title: 'Next Smaller Element', concepts: 'Stack, Comparison', desc: 'Find the next smaller element for each element in an array.' },
+      { id: 46, phase: 3, title: 'Queue - Basics', concepts: 'FIFO, Operations', desc: 'Definition, enqueue, dequeue, front, rear and applications.' },
+      { id: 47, phase: 3, title: 'Deque (Double Ended Queue)', concepts: 'Insert / Delete Both Ends', desc: 'Queue that supports insertion and deletion from both ends.' },
+      { id: 48, phase: 3, title: 'Queue Applications', concepts: 'BFS, Scheduling', desc: 'Use queue in problems like BFS, level order traversal, etc.' },
+      { id: 49, phase: 3, title: 'Circular Queue', concepts: 'Wrap Around, Modulo', desc: 'Queue with circular (continuous) memory usage.' },
+      { id: 50, phase: 3, title: 'Priority Queue (Heap)', concepts: 'Heap, Ordering', desc: 'Queue that removes the highest or lowest priority element first.' },
+      { id: 51, phase: 3, title: 'Recursion - Basics', concepts: 'Base Case, Recursive Case', desc: 'Function that calls itself to solve a smaller subproblem.' },
+      { id: 52, phase: 3, title: 'Recursion on Arrays', concepts: 'Index, Subproblem', desc: 'Use recursion to solve array problems (e.g., sum, max, search).' },
+      { id: 53, phase: 3, title: 'Recursion on Strings', concepts: 'Substring, Backtrack', desc: 'Solve string problems using recursion (e.g., reverse, palindrome).' },
+      { id: 54, phase: 3, title: 'Backtracking - Basics', concepts: 'Choose, Explore, Undo', desc: 'Technique to explore all possible solutions using recursion.' },
+      { id: 55, phase: 3, title: 'Backtracking Applications', concepts: 'Subsets, Permutations', desc: 'Solve problems like subsets, permutations, combination sum, etc.' },
+      { id: 56, phase: 3, title: 'Binary Search', concepts: 'Sorted Array, Mid', desc: 'Search an element in a sorted array in O(log n) time.' },
+      { id: 57, phase: 3, title: 'Binary Search Applications', concepts: 'Search Space, Conditions', desc: 'Apply binary search in problems like first/last occurrence, peak, etc.' },
+      { id: 58, phase: 3, title: 'Binary Search on Answer', concepts: 'Min / Max Answer', desc: 'Use binary search to find the optimal answer for a given condition.' },
+      { id: 59, phase: 3, title: 'Merge Sort', concepts: 'Divide, Merge, O(n log n)', desc: 'A divide and conquer sorting algorithm with stable sorting.' },
+      { id: 60, phase: 3, title: 'Quick Sort', concepts: 'Partition, Pivot, O(n log n)', desc: 'A divide and conquer sorting algorithm with good average time.' },
+
+      // Phase 4 (Days 28–36): Trees, Heaps & Graphs (61–80)
+      { id: 61, phase: 4, title: 'Trees - Basics', concepts: 'Definition, Terminology', desc: 'Hierarchical data structure with nodes and edges.' },
+      { id: 62, phase: 4, title: 'Binary Tree', concepts: 'Types, Properties', desc: 'Each node has at most two children (left and right).' },
+      { id: 63, phase: 4, title: 'Tree Traversals', concepts: 'Preorder, Inorder, Postorder', desc: 'Visit all nodes of a tree in a specific order.' },
+      { id: 64, phase: 4, title: 'Level Order Traversal', concepts: 'BFS, Queue', desc: 'Traverse the tree level by level using a queue.' },
+      { id: 65, phase: 4, title: 'Binary Search Tree (BST)', concepts: 'Property, Operations', desc: 'A binary tree where left < root < right (insert, delete, search).' },
+      { id: 66, phase: 4, title: 'BST Operations', concepts: 'Insert, Delete, Search', desc: 'Perform basic operations on a BST efficiently (O(log n)).' },
+      { id: 67, phase: 4, title: 'Balanced Trees', concepts: 'AVL, Red-Black Tree', desc: 'Trees that maintain balance for efficient operations.' },
+      { id: 68, phase: 4, title: 'Lowest Common Ancestor (LCA)', concepts: 'BST, Binary Tree', desc: 'Find the lowest common ancestor of two given nodes.' },
+      { id: 69, phase: 4, title: 'Tree Problems (Common)', concepts: 'Height, Diameter, Count', desc: 'Find height, diameter, and number of nodes in a tree.' },
+      { id: 70, phase: 4, title: 'Heap - Basics', concepts: 'Min Heap, Max Heap', desc: 'A complete binary tree with heap property (min or max).' },
+      { id: 71, phase: 4, title: 'Priority Queue', concepts: 'Heap, Order Processing', desc: 'A data structure to process elements based on priority.' },
+      { id: 72, phase: 4, title: 'Heap Operations', concepts: 'Insert, Extract, Peek', desc: 'Insert, remove (extract) and get the top element from heap.' },
+      { id: 73, phase: 4, title: 'Heap Applications', concepts: 'K Largest/Smallest, Scheduling', desc: 'Use heaps to solve top-K, merging, and scheduling problems.' },
+      { id: 74, phase: 4, title: 'Trie (Prefix Tree)', concepts: 'Insert, Search, Prefix', desc: 'A tree structure for efficient string storage and prefix search.' },
+      { id: 75, phase: 4, title: 'Graphs - Basics', concepts: 'Vertices, Edges, Types', desc: 'A non-linear DS with nodes (vertices) and connections (edges).' },
+      { id: 76, phase: 4, title: 'Graph Representation', concepts: 'Adjacency List, Matrix', desc: 'Represent a graph using adjacency list or adjacency matrix.' },
+      { id: 77, phase: 4, title: 'Breadth First Search (BFS)', concepts: 'Queue, Level Traversal', desc: 'Traverse a graph level by level using a queue.' },
+      { id: 78, phase: 4, title: 'Depth First Search (DFS)', concepts: 'Recursion, Stack', desc: 'Traverse a graph by going as deep as possible using recursion / stack.' },
+      { id: 79, phase: 4, title: 'Topological Sorting', concepts: 'DAG, Ordering', desc: 'Linear ordering of vertices in a directed acyclic graph (DAG).' },
+      { id: 80, phase: 4, title: "Dijkstra's Algorithm", concepts: 'Shortest Path, Priority Q', desc: 'Find the shortest path from a source node to all other nodes (weighted graph).' },
+
+      // Phase 5 (Days 37–45): Dynamic Programming & Advanced DSA (81–100)
+      { id: 81, phase: 5, title: 'Dynamic Programming (DP) Basics', concepts: 'Overlapping, Optimal Substructure', desc: 'Solve complex problems by breaking into smaller subproblems.' },
+      { id: 82, phase: 5, title: 'Memoization', concepts: 'Top-Down, Cache', desc: 'Store results of subproblems to avoid repeated computation.' },
+      { id: 83, phase: 5, title: 'Tabulation', concepts: 'Bottom-Up, Iteration', desc: 'Solve problems using iterative DP with a table.' },
+      { id: 84, phase: 5, title: 'Fibonacci using DP', concepts: 'Recursion, Memo, Tab', desc: 'Compute Fibonacci numbers efficiently using DP.' },
+      { id: 85, phase: 5, title: '0/1 Knapsack', concepts: 'Choose / Not Choose, DP', desc: 'Maximize value with given weight constraint.' },
+      { id: 86, phase: 5, title: 'Unbounded Knapsack', concepts: 'Multiple Choice, DP', desc: 'Each item can be chosen multiple times.' },
+      { id: 87, phase: 5, title: 'Longest Common Subsequence (LCS)', concepts: 'DP, Matching', desc: 'Find the longest subsequence present in two strings.' },
+      { id: 88, phase: 5, title: 'Longest Increasing Subsequence (LIS)', concepts: 'DP, Binary Search', desc: 'Find the longest increasing subsequence in a sequence.' },
+      { id: 89, phase: 5, title: 'Edit Distance', concepts: 'Insert, Delete, Replace', desc: 'Minimum operations to convert one string to another.' },
+      { id: 90, phase: 5, title: 'Matrix Chain Multiplication', concepts: 'DP, Optimal Order', desc: 'Find the best order to multiply a chain of matrices.' },
+      { id: 91, phase: 5, title: 'Partition Problems', concepts: 'Subset Sum, Equal Sum', desc: 'Check if array can be partitioned into subsets with equal sum.' },
+      { id: 92, phase: 5, title: 'Greedy Algorithms', concepts: 'Local Optimal, Strategy', desc: 'Make the best local choice to reach a global solution.' },
+      { id: 93, phase: 5, title: 'Union Find (DSU)', concepts: 'Find, Union, Optimizations', desc: 'Manage disjoint sets with union and find operations (with path compression).' },
+      { id: 94, phase: 5, title: 'Minimum Spanning Tree (MST)', concepts: "Kruskal's, Prim's", desc: 'Find a minimum cost tree that connects all vertices.' },
+      { id: 95, phase: 5, title: 'Segment Tree', concepts: 'Range Query, Update', desc: 'Answer range queries and updates efficiently in O(log n).' },
+      { id: 96, phase: 5, title: 'Fenwick Tree (BIT)', concepts: 'Prefix Sum, Update', desc: 'Efficiently handle prefix sums and range updates in O(log n).' },
+      { id: 97, phase: 5, title: 'Advanced Graph Algorithms', concepts: 'SCC, Bridges, Articulation', desc: 'Advanced graph techniques for connectivity and components.' },
+      { id: 98, phase: 5, title: 'Bit Manipulation', concepts: 'Bitwise Ops, Tricks', desc: 'Use bitwise operations for optimal and fast solutions.' },
+      { id: 99, phase: 5, title: 'Common DSA Patterns', concepts: 'Two Pointer, Sliding Window, DP, Greedy, BFS/DFS', desc: 'Identify and apply the right pattern for a given problem.' },
+      { id: 100, phase: 5, title: 'Interview Preparation Strategy', concepts: 'Practice, Revision, Problem List', desc: 'Topic-wise practice, revise key concepts and solve mixed problems regularly.' },
+    ];
+
+    // Distribute 20 topics across 9 days per phase (total 45 days, 100 topics)
+    function buildSchedule() {
+      const counts = [2, 2, 2, 2, 3, 2, 2, 2, 3];
+      const days = [];
+      let idx = 0;
+      for (let p = 1; p <= 5; p++) {
+        for (let d = 0; d < 9; d++) {
+          const dayNum = (p - 1) * 9 + d + 1;
+          const topics = TOPICS.slice(idx, idx + counts[d]);
+          idx += counts[d];
+          days.push({ day: dayNum, phase: p, topics });
+        }
+      }
+      return days;
+    }
+
+    const SCHEDULE = buildSchedule();
+    const STORAGE_KEY = 'dsa_mobile_sprint_v1';
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    let state = loadState();
+    let rmPhaseFilter = 'all';
+    let rmStatusFilter = 'all';
+    let rmSearch = '';
+    const openAccordions = new Set();
+    const openNotes = new Set();
+    let quoteIdx = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            completed: p.completed || {},
+            notes: p.notes || {},
+            streak: p.streak || 0,
+            lastActiveDate: p.lastActiveDate || null,
+            activeDay: p.activeDay || 1,
+            milestonesHit: p.milestonesHit || [],
+            timerMins: p.timerMins || 25,
+            timerLabel: p.timerLabel || 'FOCUS SESSION',
+          };
+        }
+      } catch (e) {}
+      return {
+        completed: {},
+        notes: {},
+        streak: 0,
+        lastActiveDate: null,
+        activeDay: 1,
+        milestonesHit: [],
+        timerMins: 25,
+        timerLabel: 'FOCUS SESSION',
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function updateStreak() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastActiveDate === today) return;
+      if (!state.lastActiveDate) {
+        state.streak = 1;
+      } else {
+        const diff = Math.round((new Date(today) - new Date(state.lastActiveDate)) / 86400000);
+        state.streak = diff === 1 ? state.streak + 1 : 1;
+      }
+      state.lastActiveDate = today;
+    }
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function showToast(msg, icon = '🔥') {
+      const host = document.getElementById('toastHost');
+      const el = document.createElement('div');
+      el.className = 'toast-enter bg-[#151e32] border border-emerald-500/50 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-2.5 text-sm font-semibold text-white';
+      el.innerHTML = `<span class="text-lg">${icon}</span><span>${msg}</span>`;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function fireConfetti(big = false) {
+      if (typeof confetti !== 'function') return;
+      confetti({
+        particleCount: big ? 110 : 55,
+        spread: big ? 85 : 60,
+        origin: { y: 0.72 },
+        colors: ['#3b82f6', '#10b981', '#f59e0b', '#38bdf8'],
+      });
+    }
+
+    function getPhaseClasses(phase) {
+      const map = {
+        1: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+        2: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+        3: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        4: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+        5: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+      };
+      return map[phase] || map[1];
+    }
+
+    function getRank(count) {
+      if (count >= 100) return { title: 'DSA Grandmaster', icon: '👑', next: 'Max Rank Achieved!' };
+      if (count >= 65) return { title: 'Architect', icon: '🏛️', next: `${100 - count} topics to Grandmaster` };
+      if (count >= 25) return { title: 'Builder', icon: '⚡', next: `${65 - count} topics to Architect` };
+      return { title: 'Novice', icon: '🌱', next: `${25 - count} topics to Builder` };
+    }
+
+    function getTotals() {
+      const doneTopics = Object.values(state.completed).filter(Boolean).length;
+      const doneDays = SCHEDULE.filter((d) => d.topics.every((t) => state.completed[t.id])).length;
+      const xp = doneTopics * 50 + doneDays * 100;
+      const pct = Math.round((doneTopics / 100) * 100);
+      return { doneTopics, doneDays, xp, pct };
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function renderHeader() {
+      const { doneTopics, doneDays, xp, pct } = getTotals();
+      const circ = 94.25;
+      document.getElementById('headerProgressRing').style.strokeDashoffset = circ - (circ * pct) / 100;
+      document.getElementById('headerPctText').textContent = `${pct}%`;
+      document.getElementById('headerSubText').textContent = `${doneTopics}/100 topics • ${doneDays}/45 days`;
+      document.getElementById('headerStreak').textContent = state.streak;
+      document.getElementById('headerXP').textContent = xp.toLocaleString();
+    }
+
+    function renderTopicCard(t, dayNum) {
+      const checked = !!state.completed[t.id];
+      const noteVal = state.notes[t.id] || '';
+      const noteOpen = openNotes.has(t.id);
+      const chips = t.concepts
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .map((c) => `<span class="px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-[10px] font-mono text-slate-300">${c}</span>`)
+        .join('');
+
+      return `
+        <div class="bg-[#151e32] border ${checked ? 'border-emerald-500/45 bg-emerald-500/[0.04]' : 'border-slate-700/60'} rounded-2xl p-4 transition-all">
+          <div class="flex items-start gap-3">
+            <label class="relative flex items-center cursor-pointer mt-0.5 shrink-0 tap-press">
+              <input
+                type="checkbox"
+                class="dsa-checkbox sr-only"
+                ${checked ? 'checked' : ''}
+                onchange="toggleTopic(${t.id}, ${dayNum})"
+              />
+              <span class="dsa-check-ui w-6 h-6 rounded-lg border-2 border-slate-600 bg-slate-900 flex items-center justify-center transition-all">
+                <svg class="w-4 h-4 text-slate-950 opacity-0 scale-75 transition-all" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+            </label>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-mono font-bold text-blue-400 mr-1">#${t.id}</span>
+                  <span class="text-sm font-bold ${checked ? 'line-through text-slate-400' : 'text-white'}">${t.title}</span>
+                </div>
+                <button
+                  onclick="toggleNote(${t.id})"
+                  class="tap-press shrink-0 text-[10px] font-mono px-2 py-1 rounded-lg border ${
+                    noteVal.trim()
+                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                  }"
+                >
+                  ${noteVal.trim() ? '📝 Saved' : '+ Note'}
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-2">${chips}</div>
+              <p class="text-xs text-slate-400 mt-2 leading-relaxed">${t.desc}</p>
+              <div id="note-wrap-${t.id}" class="${noteOpen ? '' : 'hidden'} mt-3">
+                <textarea
+                  rows="2"
+                  placeholder="Practice links, key pattern, or takeaways..."
+                  oninput="saveNote(${t.id}, this.value)"
+                  class="w-full p-2.5 rounded-xl bg-[#0b1120] border border-slate-700 focus:border-blue-500 outline-none text-xs font-mono text-slate-200 placeholder-slate-500 resize-y"
+                >${noteVal.replace(/</g, '&lt;')}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTodayTab() {
+      const dayObj = SCHEDULE.find((d) => d.day === state.activeDay) || SCHEDULE[0];
+      const doneCount = dayObj.topics.filter((t) => state.completed[t.id]).length;
+      const total = dayObj.topics.length;
+
+      document.getElementById('todayDayTitle').textContent = `Day ${dayObj.day} of 45`;
+      const badge = document.getElementById('todayPhaseBadge');
+      badge.textContent = PHASES[dayObj.phase].name;
+      badge.className = `inline-block mt-0.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border ${getPhaseClasses(dayObj.phase)}`;
+
+      document.getElementById('prevDayBtn').disabled = dayObj.day <= 1;
+      document.getElementById('nextDayBtn').disabled = dayObj.day >= 45;
+
+      const compPill = document.getElementById('todayCompletionPill');
+      compPill.textContent = `${doneCount}/${total} Done`;
+      compPill.className = doneCount === total
+        ? 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35'
+        : doneCount > 0
+        ? 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/35'
+        : 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+
+      // Horizontal 45-day pill strip
+      const strip = document.getElementById('dayPillStrip');
+      strip.innerHTML = SCHEDULE.map((d) => {
+        const dc = d.topics.filter((t) => state.completed[t.id]).length;
+        const isDone = dc === d.topics.length;
+        const isActive = d.day === state.activeDay;
+        let cls = 'bg-[#151e32] border-slate-700 text-slate-300';
+        if (isActive) cls = 'bg-blue-500 border-blue-400 text-white shadow-md shadow-blue-500/30';
+        else if (isDone) cls = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400';
+        else if (dc > 0) cls = 'bg-amber-500/15 border-amber-500/40 text-amber-400';
+
+        return `<button onclick="selectDay(${d.day})" id="pill-day-${d.day}" class="tap-press shrink-0 w-10 h-10 rounded-xl border font-mono text-xs font-bold ${cls}">D${d.day}</button>`;
+      }).join('');
+
+      document.getElementById('todayTopicsList').innerHTML = dayObj.topics
+        .map((t) => renderTopicCard(t, dayObj.day))
+        .join('');
+    }
+
+    function renderRoadmapTab() {
+      const list = document.getElementById('roadmapList');
+      const empty = document.getElementById('roadmapEmpty');
+      const q = rmSearch.trim().toLowerCase();
+
+      const filtered = SCHEDULE.filter((d) => {
+        if (rmPhaseFilter !== 'all' && d.phase !== Number(rmPhaseFilter)) return false;
+        const dc = d.topics.filter((t) => state.completed[t.id]).length;
+        const done = dc === d.topics.length;
+        if (rmStatusFilter === 'done' && !done) return false;
+        if (rmStatusFilter === 'pending' && done) return false;
+        if (q) {
+          const matchDay = `day ${d.day}`.includes(q);
+          const matchTopic = d.topics.some(
+            (t) =>
+              t.title.toLowerCase().includes(q) ||
+              t.concepts.toLowerCase().includes(q) ||
+              t.desc.toLowerCase().includes(q) ||
+              `#${t.id}`.includes(q)
+          );
+          if (!matchDay && !matchTopic) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = filtered.map((d) => {
+        const dc = d.topics.filter((t) => state.completed[t.id]).length;
+        const total = d.topics.length;
+        const isDone = dc === total;
+        const isOpen = openAccordions.has(d.day) || q.length > 0;
+
+        return `
+          <div class="bg-[#151e32] border ${isDone ? 'border-emerald-500/40' : 'border-slate-700/60'} rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion(${d.day})" class="w-full p-3.5 flex items-center justify-between gap-2 text-left">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${isDone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-white border border-slate-700'}">
+                  D${d.day}
+                </span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-white truncate">Day ${d.day} • ${PHASES[d.phase].short}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${d.topics.map((t) => t.title).join(', ')}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${isDone ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-slate-900 text-slate-300 border-slate-700'}">${dc}/${total}</span>
+                <svg class="w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </button>
+            <div class="${isOpen ? '' : 'hidden'} px-3 pb-3 space-y-2.5 border-t border-slate-800/80 pt-3">
+              ${d.topics.map((t) => renderTopicCard(t, d.day)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStatsTab() {
+      const { doneTopics, doneDays, xp } = getTotals();
+      const rank = getRank(doneTopics);
+
+      document.getElementById('statsRankIcon').textContent = rank.icon;
+      document.getElementById('statsRankTitle').textContent = rank.title;
+      document.getElementById('statsNextRankText').textContent = rank.next;
+      document.getElementById('statsXPText').textContent = `${xp.toLocaleString()} XP`;
+      document.getElementById('statsXPBar').style.width = `${Math.min(100, Math.round((doneTopics / 100) * 100))}%`;
+
+      document.getElementById('statsStreakVal').textContent = state.streak;
+      document.getElementById('statsTopicsVal').textContent = `${doneTopics}/100`;
+      document.getElementById('statsDaysVal').textContent = `${doneDays}/45`;
+
+      // Heatmap
+      document.getElementById('statsHeatmap').innerHTML = SCHEDULE.map((d) => {
+        const dc = d.topics.filter((t) => state.completed[t.id]).length;
+        let cls = 'bg-slate-800 border-slate-700 text-slate-400';
+        if (dc === d.topics.length) cls = 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold';
+        else if (dc > 0) cls = 'bg-amber-500 border-amber-400 text-slate-950 font-bold';
+        return `<button onclick="jumpToDayFromStats(${d.day})" class="tap-press h-8 rounded-lg border text-[10px] font-mono ${cls}">${d.day}</button>`;
+      }).join('');
+
+      // Phase breakdown bars
+      const barColors = { 1: 'bg-blue-500', 2: 'bg-cyan-400', 3: 'bg-amber-400', 4: 'bg-purple-400', 5: 'bg-emerald-400' };
+      document.getElementById('phaseBarsContainer').innerHTML = [1, 2, 3, 4, 5].map((p) => {
+        const total = 20;
+        const done = TOPICS.filter((t) => t.phase === p && state.completed[t.id]).length;
+        const pct = Math.round((done / total) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-200 font-medium">${PHASES[p].name}</span>
+              <span class="font-mono text-slate-400">${done}/${total}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
+              <div class="h-full ${barColors[p]} transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const q = QUOTES[quoteIdx];
+      document.getElementById('statsQuoteText').textContent = `"${q.text}"`;
+      document.getElementById('statsQuoteAuthor').textContent = `— ${q.author}`;
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderTodayTab();
+      renderRoadmapTab();
+      renderStatsTab();
+    }
+
+    // =========================================================================
+    // 5. ACTIONS & NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-blue-400'
+          : 'nav-tab tap-press flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    window.selectDay = function (day) {
+      state.activeDay = day;
+      saveState();
+      renderTodayTab();
+      const pill = document.getElementById(`pill-day-${day}`);
+      if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    };
+
+    window.jumpToDayFromStats = function (day) {
+      selectDay(day);
+      switchTab('today');
+    };
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      if (state.activeDay > 1) selectDay(state.activeDay - 1);
+    });
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      if (state.activeDay < 45) selectDay(state.activeDay + 1);
+    });
+
+    window.toggleTopic = function (id, dayNum) {
+      if (state.completed[id]) {
+        delete state.completed[id];
+      } else {
+        state.completed[id] = true;
+        updateStreak();
+
+        const dayObj = SCHEDULE.find((d) => d.day === dayNum);
+        const dayDone = dayObj.topics.every((t) => state.completed[t.id]);
+        const { doneTopics } = getTotals();
+
+        const milestones = [10, 25, 50, 75, 100];
+        if (milestones.includes(doneTopics) && !state.milestonesHit.includes(doneTopics)) {
+          state.milestonesHit.push(doneTopics);
+          fireConfetti(true);
+          showToast(`Milestone Unlocked: ${doneTopics}/100!`, '🏆');
+        } else if (dayDone) {
+          fireConfetti(false);
+          showToast(`Day ${dayNum} Crushed! +100 Bonus XP`, '🔥');
+        }
+      }
+      saveState();
+      renderAll();
+    };
+
+    window.toggleNote = function (id) {
+      if (openNotes.has(id)) openNotes.delete(id);
+      else openNotes.add(id);
+      document.querySelectorAll(`#note-wrap-${id}`).forEach((el) => el.classList.toggle('hidden'));
+    };
+
+    window.saveNote = function (id, val) {
+      state.notes[id] = val;
+      saveState();
+    };
+
+    window.toggleAccordion = function (day) {
+      if (openAccordions.has(day)) openAccordions.delete(day);
+      else openAccordions.add(day);
+      renderRoadmapTab();
+    };
+
+    // Roadmap filters
+    document.getElementById('roadmapSearch').addEventListener('input', (e) => {
+      rmSearch = e.target.value;
+      renderRoadmapTab();
+    });
+
+    document.querySelectorAll('.rm-phase-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rmPhaseFilter = btn.dataset.phase;
+        document.querySelectorAll('.rm-phase-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-blue-500 bg-blue-500/20 text-blue-300'
+            : 'rm-phase-btn tap-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-[#151e32] text-slate-300';
+        });
+        renderRoadmapTab();
+      });
+    });
+
+    document.querySelectorAll('.rm-status-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rmStatusFilter = btn.dataset.status;
+        document.querySelectorAll('.rm-status-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'rm-status-btn py-1.5 rounded-lg text-xs font-semibold bg-blue-500 text-white transition'
+            : 'rm-status-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition';
+        });
+        renderRoadmapTab();
+      });
+    });
+
+    document.getElementById('statsNextQuoteBtn').addEventListener('click', () => {
+      quoteIdx = (quoteIdx + 1) % QUOTES.length;
+      renderStatsTab();
+    });
+
+    // Bottom sheet reset dialog
+    const resetSheet = document.getElementById('resetSheetOverlay');
+    document.getElementById('openResetSheetBtn').addEventListener('click', () => resetSheet.classList.remove('hidden'));
+    document.getElementById('cancelResetBtn').addEventListener('click', () => resetSheet.classList.add('hidden'));
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state = {
+        completed: {},
+        notes: {},
+        streak: 0,
+        lastActiveDate: null,
+        activeDay: 1,
+        milestonesHit: [],
+        timerMins: 25,
+        timerLabel: 'FOCUS SESSION',
+      };
+      openNotes.clear();
+      openAccordions.clear();
+      saveState();
+      resetSheet.classList.add('hidden');
+      renderAll();
+      showToast('Progress Reset — Day 1 Ready!', '🔄');
+    });
+
+    // =========================================================================
+    // 6. FOCUS TIMER (POMODORO)
+    // =========================================================================
+    const RING_CIRC = 552.92;
+    let timerTotal = state.timerMins * 60;
+    let timerLeft = timerTotal;
+    let timerId = null;
+
+    function updateFocusUI() {
+      const m = String(Math.floor(timerLeft / 60)).padStart(2, '0');
+      const s = String(timerLeft % 60).padStart(2, '0');
+      document.getElementById('focusTimerDisplay').textContent = `${m}:${s}`;
+      const offset = RING_CIRC - (RING_CIRC * timerLeft) / timerTotal;
+      document.getElementById('focusRingCircle').style.strokeDashoffset = offset;
+      document.getElementById('focusModeBadge').textContent = state.timerLabel;
+    }
+
+    function stopTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      document.getElementById('focusToggleBtn').textContent = '▶ Start Session';
+      document.getElementById('focusToggleBtn').className = 'tap-press flex-1 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20';
+      document.getElementById('focusStatusLabel').textContent = 'Paused';
+    }
+
+    document.getElementById('focusToggleBtn').addEventListener('click', () => {
+      if (timerId) {
+        stopTimer();
+      } else {
+        document.getElementById('focusToggleBtn').textContent = '⏸ Pause Session';
+        document.getElementById('focusToggleBtn').className = 'tap-press flex-1 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-amber-500/20';
+        document.getElementById('focusStatusLabel').textContent = 'In Progress';
+        timerId = setInterval(() => {
+          if (timerLeft > 0) {
+            timerLeft--;
+            updateFocusUI();
+          } else {
+            stopTimer();
+            document.getElementById('focusStatusLabel').textContent = 'Completed!';
+            fireConfetti(true);
+            showToast('Focus Session Complete!', '⏱️');
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById('focusResetBtn').addEventListener('click', () => {
+      stopTimer();
+      timerLeft = timerTotal;
+      document.getElementById('focusStatusLabel').textContent = 'Ready';
+      updateFocusUI();
+    });
+
+    document.querySelectorAll('.focus-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopTimer();
+        state.timerMins = Number(btn.dataset.mins);
+        state.timerLabel = btn.dataset.label;
+        timerTotal = state.timerMins * 60;
+        timerLeft = timerTotal;
+        saveState();
+        document.getElementById('focusStatusLabel').textContent = 'Ready';
+        document.querySelectorAll('.focus-preset-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'focus-preset-btn tap-press py-2.5 rounded-xl text-xs font-mono font-bold bg-blue-500 text-white border border-blue-400'
+            : 'focus-preset-btn tap-press py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700';
+        });
+        updateFocusUI();
+      });
+    });
+
+    // Initialize
+    renderAll();
+    updateFocusUI();
+  </script>
+</body>
+</html>
